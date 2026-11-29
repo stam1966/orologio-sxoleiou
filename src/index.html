@@ -617,27 +617,38 @@ function schoolPeriodsTpl(p){let lv=levelOf(p);
    Πριν από την αλλαγή αποθηκεύεται αυτόματα εκδοχή, για επιστροφή στο κανονικό πρόγραμμα. */
 const REMOTE_TPL=[['09:10','09:40'],['09:50','10:25'],['10:30','11:00'],['11:10','11:40'],['11:50','12:20']];
 function dropPeriod(q,k,removeEvents){                       // αφαιρεί την ώρα k και προσαρμόζει πρόγραμμα, κανόνες, ειδικά, αναπληρώσεις
+  // removeEvents: true = σβήνονται οι διδασκαλίες της ώρας · false = γίνονται εκκρεμότητες · συνάρτηση(e,l) = απόφαση ανά διδασκαλία
   let L=Object.fromEntries(q.lessons.map(l=>[l.id,l])),gone=0,cut={};
   for(let e of q.events){if(!e.place)continue;let [d,i]=e.place,du=L[e.lesson]?.duration||1;
-    if(i<=k&&k<i+du){if(removeEvents){e._drop=true;cut[e.lesson]=(cut[e.lesson]||0)+du;}else{e.place=null;e.locked=false;}gone++;}else if(i>k)e.place=[d,i-1];}
-  if(removeEvents){q.events=q.events.filter(e=>!e._drop);for(let [id,h] of Object.entries(cut)){let l=L[id];if(l)l.hours=Math.max(0,l.hours-h);}
+    if(i<=k&&k<i+du){let rm=typeof removeEvents==='function'?removeEvents(e,L[e.lesson]):removeEvents;
+      if(rm){e._drop=true;cut[e.lesson]=(cut[e.lesson]||0)+du;}else{e.place=null;e.locked=false;}gone++;}else if(i>k)e.place=[d,i-1];}
+  if(Object.keys(cut).length){q.events=q.events.filter(e=>!e._drop);for(let [id,h] of Object.entries(cut)){let l=L[id];if(l)l.hours=Math.max(0,l.hours-h);}
     let dead=new Set(q.lessons.filter(l=>l.hours<=0).map(l=>l.id));q.lessons=q.lessons.filter(l=>!dead.has(l.id));q.events=q.events.filter(e=>!dead.has(e.lesson));}
   let fix=(rr,kind)=>{for(let r of Object.values(rr||{})){for(let f of ['allowed','avoid'])if(r[f])r[f]=r[f].filter(([d,i])=>i!==k).map(([d,i])=>[d,i>k?i-1:i]);
     if(r.start_counts){let sc={};for(let [x,v] of Object.entries(r.start_counts)){x=+x;if(x!==k)sc[x>k?x-1:x]=v;}r.start_counts=sc;}
     for(let [key,,typ] of state.catalog[kind]||[])if(typ==='endpattern'&&r[key]!=null){let n=rnorm(r[key]);if(n){let rows=n.v.filter(z=>z[0]!==k&&z[2]!==k).map(z=>z.map((u,ix)=>ix!==1&&u>k?u-1:u));if(rows.length)r[key]={...r[key],v:rows};else delete r[key];}}else if(typ==='period'&&r[key]!=null){let n=rnorm(r[key]);if(!n)continue;if(n.v===k)delete r[key];else if(n.v>k)r[key]={...n,v:n.v-1};}}};
   fix(q.teacher_rules,'teachers');fix(q.class_rules,'classes');fix(q.subject_rules,'subjects');
   let a=q.admin;if(a&&a.specials){a.specials=a.specials.filter(x=>{let sl=x.slots||[],keep=sl.filter(([d,i])=>i!==k),lost=sl.length-keep.length;
-    x.slots=keep.map(([d,i])=>[d,i>k?i-1:i]);if(lost&&removeEvents){x.hours-=lost;if(x.hours<1)return false;}return true;});}
+    x.slots=keep.map(([d,i])=>[d,i>k?i-1:i]);if(lost&&removeEvents===true){x.hours-=lost;if(x.hours<1)return false;}return true;});}
   q.periods.splice(k,1);for(let r of q.substitutions||[]){for(let a2 of r.absent||[])if(a2.periods)a2.periods=a2.periods.filter(i=>i!==k).map(i=>i>k?i-1:i);r.covers=(r.covers||[]).filter(c=>c.period!==k).map(c=>({...c,period:c.period>k?c.period-1:c.period}));}
   return gone;}
+function splitLesson(q,l){                                    // δίωρο (ή μεγαλύτερο) → μονόωρες διδασκαλίες, ίδιες θέσεις
+  let du=l.duration||1;if(du<=1)return;let out=[];
+  for(let e of q.events){if(e.lesson!==l.id){out.push(e);continue;}
+    for(let j=0;j<du;j++)out.push({...e,id:j?newId().toUpperCase():e.id,place:e.place?[e.place[0],e.place[1]+j]:null,locked:e.place?e.locked:false});}
+  q.events=out;l.duration=1;}
 function remoteDialog(){let p=P(),n=p.periods.length;
   let def=p.periods.map((x,i)=>/^\d+$/.test(x.name)&&+x.name>=1&&+x.name<=REMOTE_TPL.length);
   if(!def.some(Boolean))def=p.periods.map((x,i)=>i>=1&&i<=REMOTE_TPL.length);
   let rows=()=>{let j=0;return p.periods.map((x,i)=>{let on=$('#rk'+i)?$('#rk'+i).checked:def[i],t=on?(REMOTE_TPL[j++]||[x.start,x.end]):null;
     return `<tr${on?'':' style="opacity:.55"'}><td><label class="row" style="gap:6px"><input type="checkbox" id="rk${i}" ${on?'checked':''}> <b>${esc(x.name)}</b></label></td><td class="muted small">${esc(x.start)}–${esc(x.end)}</td>
-     <td>${on?`<input data-rs="${i}" value="${esc(($('[data-rs="'+i+'"]')||{}).value||t[0])}" style="width:62px"> – <input data-re="${i}" value="${esc(($('[data-re="'+i+'"]')||{}).value||t[1])}" style="width:62px">`:'<span class="muted small">αφαιρείται μαζί με τις διδασκαλίες της</span>'}</td></tr>`;}).join('');};
-  modal('📡 Πρόγραμμα εξ αποστάσεως',`<div style="max-width:640px"><p>Κρατείται το τωρινό πρόγραμμα <b>μόνο στις ώρες με τικ</b>, με το ωράριο της εξ αποστάσεως. Οι υπόλοιπες ώρες (π.χ. 0 και 6η–9η) <b>αφαιρούνται μαζί με τις διδασκαλίες τους</b> και οι ώρες των αναθέσεων μειώνονται αντίστοιχα (όσες μένουν χωρίς ώρες, π.χ. Ολοήμερο, αφαιρούνται).</p>
+     <td>${on?`<input data-rs="${i}" value="${esc(($('[data-rs="'+i+'"]')||{}).value||t[0])}" style="width:62px"> – <input data-re="${i}" value="${esc(($('[data-re="'+i+'"]')||{}).value||t[1])}" style="width:62px">`:'<span class="muted small">αφαιρείται</span>'}</td></tr>`;}).join('');};
+  modal('📡 Πρόγραμμα εξ αποστάσεως',`<div style="max-width:640px"><p>Κρατείται το τωρινό πρόγραμμα <b>μόνο στις ώρες με τικ</b>, με το ωράριο της εξ αποστάσεως. Οι υπόλοιπες ώρες (π.χ. 0 και 6η–9η) αφαιρούνται από το ωράριο.</p>
    <table class="tbl" style="width:auto"><thead><tr><th>Ώρα</th><th>Κανονικό ωράριο</th><th>Ωράριο εξ αποστάσεως</th></tr></thead><tbody id="rtb">${rows()}</tbody></table>
+   <div class="section" style="margin:10px 0 0;padding:10px 12px"><b>Οι διδασκαλίες των ωρών που αφαιρούνται:</b>
+    <label class="row" style="gap:6px;margin-top:6px"><input type="radio" name="rmode" value="pending" checked> μένουν ως <b>εκκρεμότητες</b> κάτω από το πρόγραμμα, για να καλύψετε κενά <span class="muted small">(Πρωινή Ζώνη και Ολοήμερο αφαιρούνται)</span></label>
+    <label class="row" style="gap:6px"><input type="radio" name="rmode" value="remove"> αφαιρούνται εντελώς (μειώνονται οι ώρες των αναθέσεων)</label>
+    <p class="muted small" style="margin:6px 0 0">Δίωρα που μπαίνουν μισά σε ώρα που αφαιρείται (π.χ. 5η–6η) χωρίζονται σε μονόωρα: η 5η μένει στη θέση της.</p></div>
    <p class="muted small">Πριν από την αλλαγή αποθηκεύεται αυτόματα <b>εκδοχή</b> «Κανονικό πρόγραμμα (πριν την εξ αποστάσεως)». Για επιστροφή: <b>Πρόγραμμα → Εκδοχές…</b> → «Επαναφορά».</p></div>`,
    {ok:'Δημιουργία προγράμματος εξ αποστάσεως',onOk:async()=>{
      let keep=p.periods.map((x,i)=>$('#rk'+i).checked);if(!keep.some(Boolean))throw Error('Επιλέξτε τουλάχιστον μία ώρα.');
@@ -645,12 +656,17 @@ function remoteDialog(){let p=P(),n=p.periods.length;
        if(![a,b].every(v=>/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)))throw Error('Μη έγκυρη ώρα στην ώρα «'+p.periods[i].name+'» (γράψτε π.χ. 09:10).');tm[p.periods[i].id]=[a,b];}
      let vn='Κανονικό πρόγραμμα (πριν την εξ αποστάσεως) '+new Date().toLocaleDateString('el-GR');
      await api('versions/save',{name:vn});
-     let q=clone(),gone=0,before=q.lessons.length;
-     for(let k=n-1;k>=0;k--)if(!keep[k])gone+=dropPeriod(q,k,true);
+     let q=clone(),gone=0,before=q.lessons.length,mode=(document.querySelector('input[name=rmode]:checked')||{}).value||'pending';
+     let S=Object.fromEntries(q.subjects.map(x=>[x.id,x]));
+     for(let l of q.lessons){if((l.duration||1)<2)continue;        // δίωρα που «κόβονται» από ώρα που αφαιρείται → μονόωρα
+       if(q.events.some(e=>e.lesson===l.id&&e.place&&[...Array(l.duration).keys()].some(j=>!keep[e.place[1]+j])&&[...Array(l.duration).keys()].some(j=>keep[e.place[1]+j])))splitLesson(q,l);}
+     let rm=mode==='remove'?true:(e,l)=>!!(l&&S[l.subject]&&zoneSubj(S[l.subject]));
+     for(let k=n-1;k>=0;k--)if(!keep[k])gone+=dropPeriod(q,k,rm);
      q.periods=q.periods.map(x=>tm[x.id]?{...x,start:tm[x.id][0],end:tm[x.id][1]}:x);
      q.title=(q.title||'Ωρολόγιο Πρόγραμμα').replace(/\s*—\s*Εξ αποστάσεως$/,'')+' — Εξ αποστάσεως';
      await save(q,'Πρόγραμμα εξ αποστάσεως');
-     toast('Έτοιμο: '+gone+' διδασκαλίες αφαιρέθηκαν'+(before>q.lessons.length?', '+(before-q.lessons.length)+' αναθέσεις χωρίς ώρες':'')+'. Το κανονικό πρόγραμμα κρατήθηκε ως εκδοχή.');}});
+     let pend=q.events.filter(e=>!e.place).length;
+     toast('Έτοιμο'+(pend?': '+pend+' διδασκαλίες σε εκκρεμότητα (κάτω από το πρόγραμμα)':'')+(before>q.lessons.length?', '+(before-q.lessons.length)+' αναθέσεις αφαιρέθηκαν':'')+'. Το κανονικό πρόγραμμα κρατήθηκε ως εκδοχή.');}});
   $('#rtb').onchange=e=>{if(e.target.id&&e.target.id.startsWith('rk'))$('#rtb').innerHTML=rows();};}
 function bindPeriodsTpl(){let b=$('#ptpl');if(!b)return;b.onclick=async()=>{let p=P(),T=PERIOD_TPL[levelOf(p)];
  if(p.periods.length){if(p.events.some(e=>e.place)){toast('Υπάρχει ήδη πρόγραμμα· αλλάξτε τις ώρες στον πίνακα από κάτω.',true);return;}if(!await confirmBox('Οι '+p.periods.length+' ώρες θα αντικατασταθούν από το πρότυπο ('+T.length+' ώρες). Οι κανόνες διαθεσιμότητας που αφορούν ώρες ίσως χρειαστούν έλεγχο.','Αντικατάσταση'))return;}
