@@ -361,7 +361,10 @@ def pages(p, opts):
     if kind == 'teachers' and mode in ('individual', 'overview', 'poster', 'poster_all', 'withtable'):
         import admin
         p = admin.with_specials(p)   # ειδικά προγράμματα στα ωρολόγια/αφίσες εκπαιδευτικών
-    ents = [x for x in p[kind] if not opts.get('entity') or x['id'] == opts['entity']]
+    sel = set(opts.get('entities') or [])        # επιλογή πολλών (π.χ. μόνο κάποια τμήματα)
+    ents = [x for x in p[kind] if (not opts.get('entity') or x['id'] == opts['entity']) and (not sel or x['id'] in sel)]
+    if sel and not ents:
+        raise ValueError('Δεν επιλέχθηκε καμία εγγραφή.')
     if mode == 'assignments':
         return [subjects_table(p), dict(assignments_table(p), heading='')]
     if mode == 'distribution':

@@ -45,7 +45,8 @@ def make_zip(p, kind, opts):
     exe = find_browser()
     if not exe:
         raise ValueError('Δεν βρέθηκε Edge ή Chrome για τη δημιουργία PDF. Χρησιμοποιήστε «Εκτύπωση / PDF».')
-    ents = [x for x in p[kind] if any(outputs.belongs(l, kind, x['id']) for l in p['lessons'])]
+    sel = set(opts.get('entities') or []) if opts.get('kind') == kind else set()
+    ents = [x for x in p[kind] if any(outputs.belongs(l, kind, x['id']) for l in p['lessons']) and (not sel or x['id'] in sel)]
     if not ents:
         raise ValueError('Δεν υπάρχουν εγγραφές με διδασκαλίες.')
     tmp = Path(tempfile.mkdtemp(prefix='orologio_pdf_'))

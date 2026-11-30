@@ -553,7 +553,7 @@ def day_pages(p, date):
     title = 'Αναπληρώσεις ' + p['days'][wd] + ' ' + d.strftime('%d/%m/%Y')
     return [dict(type='table', heading='', name=title, header=['Ώρα', 'Τμήμα', 'Μάθημα', 'Απών/ούσα', 'Αναπληρώνει', 'Σημείωση'],
                  rows=rows or [['—', '', '', '', 'Δεν υπάρχουν ώρες για κάλυψη', '']],
-                 note='Απουσιάζουν: ' + ('; '.join(abs_rows + [x + ' (διαγράφηκε από τους εκπαιδευτικούς)' for x in rec.get('gone', [])]) or '—'))] + grid_pages(p, rec)
+                 note='Απουσιάζουν: ' + ('; '.join(abs_rows + [x + ' (διαγράφηκε από τους εκπαιδευτικούς)' for x in rec.get('gone', [])]) or '—'))] + grid_pages(p, rec) + teacher_pages(p, rec)
 
 
 def grid_pages(p, rec):
@@ -574,6 +574,63 @@ def grid_pages(p, rec):
     return [dict(type='table', heading='', name='Πρόγραμμα ημέρας ' + p['days'][weekday(rec['date'])] + ' ' + d.strftime('%d/%m/%Y'),
                  header=head, rows=rows, flags=flags,
                  note='⇡ = μάθημα που ανέβηκε (σύμπτυξη) · ↻ = αναπλήρωση · ✗ = ακάλυπτη ώρα · «σχολάει» = το τμήμα φεύγει νωρίτερα. Οι επισημασμένες ώρες αλλάζουν μόνο σήμερα.')]
+
+
+def main_periods(p):
+    """Οι ώρες του κύριου ωραρίου του σχολείου (π.χ. 1η–6η), χωρίς Πρωινή Ζώνη / Ολοήμερο."""
+    import outputs
+    allp = list(range(len(p['periods'])))
+    try:
+        main, _ = outputs.split_periods(p, allp)
+    except Exception:
+        main = allp
+    return list(range(min(main), max(main) + 1)) if main else allp
+
+
+def teacher_pages(p, rec):
+    """Σελίδα «Πρόγραμμα εκπαιδευτικών ημέρας»: κάθε εκπαιδευτικός × ΟΛΕΣ οι ώρες του κύριου ωραρίου (π.χ. 1η–6η),
+    με απουσίες, αναπληρώσεις και συμπτύξεις — φαίνονται και τα κενά του καθενός."""
+    if not rec.get('absent'):
+        return []
+    cd = class_day(p, rec); per = main_periods(p); d = datetime.date.fromisoformat(rec['date'])
+    cov = {(c['event'], c['period']): c for c in rec.get('covers', [])}
+    S = lambda l: next((s.get('short') or s['name'] for s in p['subjects'] if s['id'] == l['subject']), '')
+    C = {c['id']: (c.get('short') or c['name']) for c in p['classes']}
+    cells = {}            # (εκπαιδευτικός, ώρα) → {(kind, μάθημα, σημείωση): [τμήματα]}
+    def put(t, j, kind, c, subj, note=''):
+        x = cells.setdefault((t, j), {}).setdefault((kind, subj, note), [])
+        if C.get(c, c) not in x:
+            x.append(C.get(c, c))
+    for c, tl in cd.items():
+        for j, (e, l, j0) in tl.items():
+            if j not in per:
+                continue
+            if _gone_at(rec, l, j0):
+                for t in l['teachers']:
+                    put(t, j, 'absent', c, S(l))
+                x = cov.get((e['id'], j0)) or {}
+                if x.get('teacher'):
+                    put(x['teacher'], j, 'cover', c, S(l), 'αντί ' + ', '.join(R.name_of(p, 'teachers', t) for t in l['teachers']))
+            else:
+                for t in l['teachers']:
+                    put(t, j, 'absent' if _absent_at(rec, t, j0) else ('moved' if j != j0 else 'normal'), c, S(l))
+    busy = {t for l in p['lessons'] for t in l['teachers']}
+    teachers = [t for t in p['teachers'] if t.get('active', True) is not False and (t['id'] in busy or any(k[0] == t['id'] for k in cells))]
+    mark = {'absent': '✗ ', 'cover': '↻ ', 'moved': '⇡ ', 'normal': ''}
+    head = ['Εκπαιδευτικός'] + [p['periods'][j]['name'] + 'η' for j in per]
+    rows, flags = [], []
+    for t in sorted(teachers, key=lambda t: t['name']):
+        row, fl = [t['name']], [False]
+        for j in per:
+            x = cells.get((t['id'], j)) or {}
+            parts = [mark[k] + '+'.join(cs) + ' ' + sj + ('\n' + nt if nt else ('\nαπών' if k == 'absent' else ''))
+                     for (k, sj, nt), cs in sorted(x.items(), key=lambda kv: kv[0][0] != 'normal')]
+            row.append('\n'.join(parts)); fl.append(any(k in ('absent', 'cover', 'moved') for k, _, _ in x))
+        rows.append(row); flags.append(fl)
+    return [dict(type='table', heading='', name='Πρόγραμμα εκπαιδευτικών ' + p['days'][weekday(rec['date'])] + ' ' + d.strftime('%d/%m/%Y'),
+                 header=head, rows=rows, flags=flags,
+                 note='Όλες οι ώρες ' + p['periods'][per[0]]['name'] + 'η–' + p['periods'][per[-1]]['name'] + 'η· κενό κελί = ελεύθερη ώρα. '
+                      '↻ = αναπλήρωση · ✗ = απών/ούσα · ⇡ = μάθημα που άλλαξε ώρα (σύμπτυξη).')]
 
 
 def stats_pages(p):

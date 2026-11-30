@@ -308,6 +308,24 @@ class Prints(unittest.TestCase):
         empty = [c for row in ws.iter_rows(min_row=5, min_col=2) for c in row if c.value is None]
         self.assertTrue(empty and all(c.fill.fgColor.rgb == 'FFD9D9D9' for c in empty))   # γκρι τα κενά
 
+    def test_print_selected_entities(self):
+        import outputs
+        p = school()
+        ids = [p['classes'][0]['id'], p['classes'][2]['id']]
+        pg = outputs.pages(p, {'kind': 'classes', 'mode': 'individual', 'entities': ids})
+        self.assertEqual([x['name'] for x in pg][:2] and len(pg), 2)
+        pg = outputs.pages(p, {'kind': 'classes', 'mode': 'poster', 'entities': ids})
+        self.assertEqual(len(pg[0]['rows']), 2)
+
+    def test_subs_teacher_day_full_periods(self):
+        import subs
+        p = school(); d = '2026-12-01'
+        p.setdefault('substitutions', []).append({'date': d, 'absent': [{'teacher': p['teachers'][0]['id'], 'periods': None}], 'covers': [], 'moves': []})
+        pg = subs.day_pages(p, d)[-1]
+        self.assertTrue(pg['name'].startswith('Πρόγραμμα εκπαιδευτικών'))
+        self.assertEqual(pg['header'][1:], [p['periods'][j]['name'] + 'η' for j in subs.main_periods(p)])
+        self.assertTrue(any('✗' in c for c in pg['rows'][0][1:]) or any('✗' in c for r in pg['rows'] for c in r))
+
     def test_poster_xlsx_director_style(self):
         import outputs
         p = school()
