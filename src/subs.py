@@ -528,21 +528,25 @@ def day_pages(p, date):
     ns, info = needs(p, rec)
     cov = {(c['event'], c['period']): c for c in rec.get('covers', [])}
     d = datetime.date.fromisoformat(date)
-    rows = []
+    rows = []            # (ώρα, σειρά, γραμμή)
+    L = lambda j: p['periods'][j]['name'] + 'η (' + p['periods'][j]['start'] + ')'
     for n in sorted(ns, key=lambda n: (n['period'], n['classes'])):
         c = cov.get((n['event'], n['period'])) or {}
         who = R.name_of(p, 'teachers', c['teacher']) if c.get('teacher') else ''
         if c.get('kind') in ('merge', 'other'):
             who = COVER_KINDS[c['kind']] + (': ' + who if who else '')
-        rows.append([p['periods'][n['period']]['name'] + 'η (' + p['periods'][n['period']]['start'] + ')', ', '.join(n['classes']), n['subject'],
-                     ', '.join(n['absent']), who or '— ακάλυπτη —', c.get('note', '')])
+        rows.append((n['period'], 0, [L(n['period']), ', '.join(n['classes']), n['subject'],
+                     ', '.join(n['absent']), who or '— ακάλυπτη —', c.get('note', '')]))
     for n in info:
-        rows.append([p['periods'][n['period']]['name'] + 'η', ', '.join(n['classes']), n['subject'], ', '.join(n['absent']),
-                     'συνδιδασκαλία: ' + ', '.join(n['covered_by']), ''])
+        rows.append((n['period'], 1, [L(n['period']), ', '.join(n['classes']), n['subject'], ', '.join(n['absent']),
+                     'συνδιδασκαλία: ' + ', '.join(n['covered_by']), '']))
     for n in compacted(p, rec):
-        rows.append([p['periods'][n['period']]['name'] + 'η (' + p['periods'][n['period']]['start'] + ')', ', '.join(n['classes']), n['subject'],
-                     ', '.join(n['absent']), 'Σύμπτυξη: ' + n['how'], ''])
-    rows.sort(key=lambda r: r[0])
+        rows.append((n['period'], 2, [L(n['period']), ', '.join(n['classes']), n['subject'],
+                     ', '.join(n['absent']), 'Σύμπτυξη: ' + n['how'], '']))
+    if rec.get('absent') or rows:     # όλες οι ώρες του κύριου ωραρίου (1η–6η), και όσες δεν έχουν αλλαγή
+        have = {r[0] for r in rows}
+        rows += [(j, 9, [L(j), '—', '', '', '', 'Καμία αναπλήρωση']) for j in main_periods(p) if j not in have]
+    rows = [r for _, _, r in sorted(rows, key=lambda r: (r[0], r[1]))]
     for h in history(p, rec, ns):
         rows.append([h['label'], ', '.join(h['classes']), h['subject'], ', '.join(h['absent']), h['who'],
                      ((h['note'] + ' · ') if h['note'] else '') + 'από παλαιότερο πρόγραμμα'])

@@ -325,6 +325,11 @@ class Prints(unittest.TestCase):
         self.assertTrue(pg['name'].startswith('Πρόγραμμα εκπαιδευτικών'))
         self.assertEqual(pg['header'][1:], [p['periods'][j]['name'] + 'η' for j in subs.main_periods(p)])
         self.assertTrue(any('✗' in c for c in pg['rows'][0][1:]) or any('✗' in c for r in pg['rows'] for c in r))
+        first = subs.day_pages(p, d)[0]                                   # ο πίνακας αναπληρώσεων: όλες οι ώρες 1η–6η
+        hours = [r[0].split(' ')[0] for r in first['rows']]
+        for j in subs.main_periods(p):
+            self.assertIn(p['periods'][j]['name'] + 'η', hours)
+        self.assertEqual(hours, sorted(hours, key=lambda h: int(h[:-1])))
 
     def test_poster_xlsx_director_style(self):
         import outputs
