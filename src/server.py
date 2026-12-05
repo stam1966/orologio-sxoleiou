@@ -40,7 +40,8 @@ def suite_state(readonly='', holder=None):
     m = suite.machine(); role = suite.effective_role()
     STATE['suite'] = {'shared': bool(m['root']), 'root': m['root'], 'role': role, 'role_label': suite.ROLES[role], 'wanted_role': m['role'],
                       'has_pin': suite.has_pin() if m['root'] else False, 'readonly': readonly, 'holder': holder, 'folder': str(DDIR),
-                      'cloud': suite.cloud_folder(m['root']) if m['root'] else '', 'pc': suite.me()['pc'], 'sibling': bool(suite.efimeries_exe())}
+                      'cloud': suite.cloud_folder(m['root']) if m['root'] else '', 'pc': suite.me()['pc'], 'sibling': bool(suite.efimeries_exe()),
+                      'theme': suite.theme(), 'scale': suite.scale()}
 
 
 def take_lock(force=False):
@@ -129,6 +130,12 @@ def suite_action(kind, req):
         take_lock(); STATE['revision'] += 1
     elif kind == 'pin':
         suite.set_pin(req.get('new'), req.get('old')); suite_state(STATE['suite'].get('readonly', ''), STATE['suite'].get('holder'))
+    elif kind == 'theme':         # φωτεινή/σκοτεινή εμφάνιση, κοινή με τις Εφημερίες
+        STATE['suite']['theme'] = suite.set_theme(req.get('theme'))
+        return json.dumps({'ok': True, 'theme': STATE['suite']['theme']})
+    elif kind == 'scale':         # μεγαλύτερα γράμματα, κοινό με τις Εφημερίες
+        STATE['suite']['scale'] = suite.set_scale(req.get('scale'))
+        return json.dumps({'ok': True, 'scale': STATE['suite']['scale']})
     elif kind == 'launch':        # μετάβαση στις «Εφημερίες Εκπαιδευτικών»
         exe = suite.efimeries_exe()
         if not exe:
@@ -363,6 +370,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, '{}')
         with LOCK:
             if path == '/api/state':
+                if STATE.get('suite'):   # θέμα/μέγεθος γραμμάτων μπορεί να άλλαξαν από τις Εφημερίες
+                    STATE['suite']['theme'] = suite.theme(); STATE['suite']['scale'] = suite.scale()
                 return self.send(200, state_json())
             if path == '/api/export':
                 return self.send(200, json.dumps(STATE['project'], ensure_ascii=False, indent=2), download='timetable.json')

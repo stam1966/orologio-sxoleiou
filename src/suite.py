@@ -54,6 +54,46 @@ def machine():
     return {'root': str(c.get('root') or ''), 'role': role, 'confirmed': bool(c.get('confirmed', role == 'deputy'))}
 
 
+THEMES = ('light', 'dark', 'auto')
+
+
+def theme():
+    """Εμφάνιση (φωτεινή/σκοτεινή/αυτόματη), κοινή για Ωρολόγιο και Εφημερίες σε αυτόν τον υπολογιστή."""
+    v = _read(config_path(), {})
+    v = v.get('theme') if isinstance(v, dict) else ''
+    return v if v in THEMES else 'light'
+
+
+SCALES = ('normal', 'large')
+
+
+def scale():
+    """Μέγεθος γραμμάτων (κανονικό/μεγάλο), κοινό για Ωρολόγιο και Εφημερίες."""
+    v = _read(config_path(), {})
+    v = v.get('scale') if isinstance(v, dict) else ''
+    return v if v in SCALES else 'normal'
+
+
+def set_scale(value):
+    if value not in SCALES:
+        raise ValueError('Άγνωστο μέγεθος γραμμάτων.')
+    cur = _read(config_path(), {})
+    cur = cur if isinstance(cur, dict) else {}
+    cur['scale'] = value
+    _write(config_path(), cur)
+    return value
+
+
+def set_theme(value):
+    if value not in THEMES:
+        raise ValueError('Άγνωστη εμφάνιση.')
+    cur = _read(config_path(), {})
+    cur = cur if isinstance(cur, dict) else {}
+    cur['theme'] = value
+    _write(config_path(), cur)
+    return value
+
+
 def save_machine(c):
     cur = _read(config_path(), {})
     cur = cur if isinstance(cur, dict) else {}

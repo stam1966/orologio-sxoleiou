@@ -8,6 +8,9 @@ from pathlib import Path
 import core, admin, suite
 
 FORMAT = 1
+# Ίδια παλέτα με το teacherColor() του index.html: οι Εφημερίες δείχνουν κάθε εκπαιδευτικό με το χρώμα του Ωρολογίου.
+PALETTE = ['#A8D5F5', '#F8C59E', '#B8DFA4', '#D0B9EE', '#F5AEBC', '#9CDDD2', '#E8D58D', '#B5C0F0',
+           '#D5B79B', '#A7D6BE', '#E7B6DE', '#B8DCE6', '#D6DCA2', '#E9B5A7', '#C0C4CF', '#E3C99F']
 
 
 def snapshot(p):
@@ -27,10 +30,11 @@ def snapshot(p):
             if x.get('teacher') in busy and 0 <= d < nd and 0 <= j < nper:
                 busy[x['teacher']][d][j] = True
     teachers = []
-    for t in p['teachers']:
+    for n, t in enumerate(p['teachers']):
         if t.get('hypothetical'):
             continue
         teachers.append({'id': t['id'], 'name': t['name'], 'short': t.get('short', ''), 'klados': admin.klados_code(t.get('spec', '')) or '', 'role': t.get('role', ''),
+                         'color': (t.get('color') or PALETTE[n % len(PALETTE)]).upper(),
                          'active': t.get('active', True) is not False,
                          'periods': [[k for k in range(nper) if busy[t['id']][d][k]] for d in range(nd)]})
     return {'format': 'orologio-snapshot', 'version': FORMAT, 'app_version': core.VERSION, 'updated': time.strftime('%Y-%m-%d %H:%M:%S'),

@@ -89,6 +89,9 @@ class Exchange(SuiteBase):
         T = {x['id']: x for x in snap['teachers']}
         L = core.mapping(p, 'lessons'); n = sum(l['duration'] for e in p['events'] if e['place'] for l in [L[e['lesson']]] if t in l['teachers'])
         self.assertEqual(sum(len(x) for x in T[t]['periods']), n)
+        for i, x in enumerate(p['teachers']):   # ίδιο χρώμα με την οθόνη (teacherColor): δικό του ή της παλέτας κατά σειρά
+            if x['id'] in T:
+                self.assertEqual(T[x['id']]['color'], (x.get('color') or exchange.PALETTE[i % len(exchange.PALETTE)]).upper())
         ab = json.loads((suite.common_dir() / 'apousies.json').read_text(encoding='utf-8'))['absences']
         self.assertEqual((ab[0]['date'], ab[0]['name'], ab[0]['periods']), ('2026-11-16', p['teachers'][0]['name'], None))
 
