@@ -1,0 +1,7 @@
+{
+  "app": "orologio-dimotikou",
+  "version": "0.43.1-beta",
+  "file": "Orologio_Enimerosi.zip",
+  "sha256": "93fbeec19e8282d03c6311340b6a234f7947239912f1855acbe2f529ae5feb4b",
+  "notes": "**Νέα εγκατάσταση:** κατεβάστε το `Orologio_Sxoleiou_Setup.exe` και ανοίξτε το.\r\n\r\nΜόνιμος σύνδεσμος λήψης (πάντα η τελευταία έκδοση): https://github.com/stam1966/orologio-sxoleiou/releases/latest/download/Orologio_Sxoleiou_Setup.exe\r\n\r\n**Ενημέρωση υπάρχουσας εγκατάστασης:** μέσα στην εφαρμογή «Σχολείο & ωράριο → Ενημέρωση» (ή σύρετε το `Orologio_Enimerosi_….zip` στο παράθυρο).\r\n\r\nΜόνιμος σύνδεσμος αρχείου ενημέρωσης (πάντα η τελευταία έκδοση): https://github.com/stam1966/orologio-sxoleiou/releases/latest/download/Orologio_Enimerosi.zip\r\n\r\n[Code signing policy](https://github.com/stam1966/orologio-sxoleiou/blob/main/CODE_SIGNING_POLICY.md) · Άδεια: GPL-3.0 · Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας\r\n\r\n```\r\n﻿ΩΡΟΛΟΓΙΟ ΣΧΟΛΕΙΟΥ — 0.43.1 beta\r\n\r\n• Νέα, καθαρά εικονίδια γραμμής στην κορδέλα, στα μενού, στις κάρτες\r\n  της αρχικής και στην πλαϊνή στήλη. Είναι ίδια στις Εφημερίες και\r\n  φαίνονται σωστά σε κάθε υπολογιστή (και στα Windows 10).\r\n• Η «Έξοδος» δεν εμφανίζεται πια ως μικρό τετράγωνο.\r\n• Προβολή: όταν τα γράμματα είναι μεγάλα, η επιλογή γράφει\r\n  «Μικρότερα γράμματα».\r\n• Οι επικεφαλίδες ομάδων στην πλαϊνή στήλη γράφονται με πεζά.\r\n\r\n```\r\n"
+}
