@@ -63,16 +63,23 @@ class Machine(SuiteBase):
         out = suite.merge_subs(d, a, [])                              # διαγραφή μόνο της δικής μας ημέρας
         self.assertEqual([r['date'] for r in out], ['2026-11-17']); self.assertEqual(suite.load_subs(d), out)
 
-    def test_refresh_launcher(self):
-        app = self.tmp / 'app'; (app / 'src').mkdir(parents=True)
-        (app / 'src' / 'launcher.ps1').write_bytes(b'new')
-        progs = self.tmp / 'Programs'
-        self.assertFalse(suite.refresh_launcher(app, progs))          # η σουίτα δεν είναι εγκατεστημένη: τίποτα
-        (progs / 'SchoolApps').mkdir(parents=True)
-        (progs / 'SchoolApps' / 'launcher.ps1').write_bytes(b'old')
-        self.assertTrue(suite.refresh_launcher(app, progs))
-        self.assertEqual((progs / 'SchoolApps' / 'launcher.ps1').read_bytes(), b'new')
-        self.assertFalse(suite.refresh_launcher(app, progs))          # ίδιο περιεχόμενο: δεν ξαναγράφεται
+    def test_retire_launcher(self):
+        app = self.tmp / 'app'; (app / 'src').mkdir(parents=True); (app / 'runtime').mkdir(); (app / 'runtime' / 'pythonw.exe').write_bytes(b'')
+        progs, desk, start = self.tmp / 'Programs', self.tmp / 'Desktop', self.tmp / 'Start'
+        for d in (desk, start):
+            d.mkdir()
+        made = []
+        mk = lambda lnk, *a: (made.append(Path(lnk).name), Path(lnk).write_bytes(b'lnk'))
+        self.assertEqual(suite.retire_launcher(app, progs, desk, start, mk), [])     # δεν υπήρχε το παράθυρο: τίποτα
+        (progs / 'SchoolApps').mkdir(parents=True); (progs / 'SchoolApps' / 'launcher.ps1').write_bytes(b'old')
+        (progs / 'EfimeriesEkpaideftikon').mkdir(); (progs / 'EfimeriesEkpaideftikon' / 'EfimeriesPortable_x64.exe').write_bytes(b'')
+        (desk / suite.LAUNCHER_LNK).write_bytes(b''); (start / suite.LAUNCHER_LNK).write_bytes(b'')
+        (desk / 'Εφημερίες Εκπαιδευτικών.lnk').write_bytes(b'mine')                # ήδη υπάρχει: δεν ξαναγράφεται
+        suite.retire_launcher(app, progs, desk, start, mk)
+        self.assertFalse((desk / suite.LAUNCHER_LNK).exists()); self.assertFalse((start / suite.LAUNCHER_LNK).exists())
+        self.assertFalse((progs / 'SchoolApps' / 'launcher.ps1').exists())
+        self.assertEqual(made, ['Ωρολόγιο Σχολείου.lnk']); self.assertEqual((desk / 'Εφημερίες Εκπαιδευτικών.lnk').read_bytes(), b'mine')
+        self.assertEqual(suite.retire_launcher(app, progs, desk, start, mk), [])     # δεύτερη φορά: τίποτα
 
     def test_cloud(self):
         self.assertTrue(suite.cloud_folder(r'C:\Users\x\OneDrive\Σχολείο')); self.assertFalse(suite.cloud_folder(r'\\server\koina'))

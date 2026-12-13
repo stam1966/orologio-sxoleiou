@@ -25,11 +25,11 @@ AppVersion={#AppVersion}
 AppVerName=Σχολικές Εφαρμογές {#AppVersion}
 AppPublisher=Σταμάτης Κοκολόγος (22ο Δημ. Σχ. Λαμίας)
 AppPublisherURL=https://github.com/stam1966/orologio-sxoleiou
-; Εγκαθιστά μόνο το μικρό παράθυρο επιλογής «Σχολικές Εφαρμογές» (launcher.ps1)· οι δύο εφαρμογές έχουν δικές τους εγκαταστάσεις.
+; Δεν εγκαθιστά δικό της παράθυρο: κάθε εφαρμογή ανοίγει από το δικό της εικονίδιο (το παλιό παράθυρο επιλογής καταργήθηκε στην 0.44).
 DefaultDirName={localappdata}\Programs\SchoolApps
 DisableDirPage=yes
 Uninstallable=yes
-UninstallDisplayName=Σχολικές Εφαρμογές (παράθυρο επιλογής)
+UninstallDisplayName=Σχολικές Εφαρμογές (κοινή ρύθμιση)
 UninstallDisplayIcon={app}\app.ico
 DisableProgramGroupPage=yes
 DisableReadyPage=no
@@ -51,12 +51,9 @@ Name: "el"; MessagesFile: "compiler:Default.isl"
 #endif
 
 [Tasks]
-Name: "desktopicon"; Description: "Εικονίδιο «Σχολικές Εφαρμογές» (επιλογή εφαρμογής) στην επιφάνεια εργασίας"; GroupDescription: "Εικονίδια:"
-Name: "appicons"; Description: "Και χωριστά εικονίδια για το Ωρολόγιο και τις Εφημερίες"; GroupDescription: "Εικονίδια:"
+Name: "appicons"; Description: "Εικονίδια για το Ωρολόγιο και τις Εφημερίες στην επιφάνεια εργασίας"; GroupDescription: "Εικονίδια:"
 
 [Files]
-Source: "..\src\launcher.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "school.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\src\app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\src\netshare.ps1"; Flags: dontcopy
 Source: "{#OroSetup}"; DestDir: "{tmp}"; DestName: "orologio_setup.exe"; Flags: deleteafterinstall; Check: IsWin64
@@ -64,14 +61,16 @@ Source: "{#EfSetup}"; DestDir: "{tmp}"; DestName: "efimeries_setup.exe"; Flags: 
 Source: "{#OroSetup86}"; DestDir: "{tmp}"; DestName: "orologio_setup.exe"; Flags: deleteafterinstall; Check: not IsWin64
 Source: "{#EfSetup86}"; DestDir: "{tmp}"; DestName: "efimeries_setup.exe"; Flags: deleteafterinstall; Check: not IsWin64
 
-[Icons]
-Name: "{autoprograms}\Σχολικές Εφαρμογές"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\launcher.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\app.ico"
-Name: "{autodesktop}\Σχολικές Εφαρμογές"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\launcher.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\app.ico"; Tasks: desktopicon
+[InstallDelete]
+; το παλιό παράθυρο επιλογής «Σχολικές Εφαρμογές» (έως 0.43)
+Type: files; Name: "{app}\launcher.ps1"
+Type: files; Name: "{app}\school.png"
+Type: files; Name: "{autodesktop}\Σχολικές Εφαρμογές.lnk"
+Type: files; Name: "{autoprograms}\Σχολικές Εφαρμογές.lnk"
 
 [Run]
 Filename: "{tmp}\orologio_setup.exe"; Parameters: "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART {code:TasksArg}"; StatusMsg: "Εγκατάσταση: Ωρολόγιο Σχολείου…"; Check: WantOrologio
 Filename: "{tmp}\efimeries_setup.exe"; Parameters: "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART {code:TasksArg}"; StatusMsg: "Εγκατάσταση: Εφημερίες Εκπαιδευτικών…"; Check: WantEfimeries
-Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\launcher.ps1"""; Description: "Άνοιγμα: Σχολικές Εφαρμογές"; Flags: nowait postinstall skipifsilent runhidden
 
 [Messages]
 el.FinishedLabel=Η εγκατάσταση ολοκληρώθηκε. Οι εφαρμογές ανοίγουν από τα εικονίδιά τους. Στην πρώτη εκκίνηση του υπολογιστή της Διεύθυνσης το Ωρολόγιο ζητά να ορίσετε (ή να πληκτρολογήσετε) το PIN της Διεύθυνσης.

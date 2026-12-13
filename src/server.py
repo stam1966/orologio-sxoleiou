@@ -70,7 +70,7 @@ def boot():
             STATE['project']['substitutions'] = recs
         SEEN['subs'] = suite.mtime(DDIR / suite.SUBS_FILE)
     take_lock()
-    suite.refresh_launcher(ROOT)
+    threading.Thread(target=suite.retire_launcher, args=(ROOT,), daemon=True).start()   # το παλιό κοινό παράθυρο επιλογής καταργείται
 
 
 def suite_action(kind, req):
@@ -364,6 +364,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/':
             LAST_SEEN[0] = time.time(); BYE[0] = 0.0
             return self.send(200, (ROOT / 'src' / 'index.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN).replace('__VERSION__', core.VERSION), 'text/html; charset=utf-8')
+        if path in ('/fonts/literata.ttf', '/fonts/manrope.ttf'):   # γραμματοσειρές της σουίτας (OFL), χωρίς κλειδί
+            return self.send(200, (Path(__file__).resolve().parent / 'assets' / 'fonts' / ('Literata.ttf' if 'literata' in path else 'Manrope.ttf')).read_bytes(), 'font/ttf')
         if path == '/manual':
             return self.send(200, (ROOT / 'src' / 'manual.html').read_bytes(), 'text/html; charset=utf-8')
         if not self.authorized():

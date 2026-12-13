@@ -208,6 +208,41 @@ html.large .app{zoom:1.15;height:calc(100vh / 1.15);width:calc(100vw / 1.15)}htm
 .htile i{background:var(--chalk);color:var(--slate)}.htile.main i{background:var(--slate);color:var(--pencil)}
 html.dark .htile i{background:#1F3530;color:#8CC5A8}html.dark .htile.main i{background:#0F1715;color:var(--pencil)}
 .steps .n .ic{width:13px;height:13px;vertical-align:0}
+/* ---- Εμφάνιση σουίτας 0.44: πετρόλ #2F6F73 και χρυσό #D4A017, Literata (τίτλοι) και Manrope (κείμενο), ίδια με τη Γραμματεία ---- */
+@font-face{font-family:"Manrope";src:url(/fonts/manrope.ttf) format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Literata";src:url(/fonts/literata.ttf) format("truetype");font-weight:200 900;font-display:swap}
+:root{--ink:#1E2A2B;--muted:#566667;--faint:#7A8889;--paper:#F4F6F5;--surface:#FFFFFF;--line:#D9E0DE;--line2:#E7ECEA;--slate:#2F6F73;--slate2:#245B5F;--deep:#163D40;--chalk:#E4EFEE;--pencil:#D4A017;--pencil-soft:#FBF1D4;--danger:#B4442C;--danger-soft:#FBEAE5;--ok:#2E7D5B;--ok-soft:#E2F2EA;--focus:#1F6FD1;--accent-soft:#E4EFEE;
+ --font:"Manrope","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--serif:"Literata",Georgia,serif;--shadow:0 1px 2px rgba(22,61,64,.06),0 6px 20px -12px rgba(22,61,64,.25)}
+body{-webkit-font-smoothing:antialiased}
+input,select,textarea,.btn{font-weight:500}
+.side{background:var(--deep)}.brand .logo{background-color:var(--pencil)}
+.steps button.on,.steps button.on:hover{background:rgba(255,255,255,.12);box-shadow:inset 3px 0 0 var(--pencil)}
+.steps .n{border-color:#7FA9AB;color:#D7E7E7}.steps .done .n{background:#7FA9AB;border-color:#7FA9AB;color:var(--deep)}
+.steps li.grp{color:#9FBABB}.credit,.sidefoot,#curfile{color:#A9C4C5}
+.top h1,.homehead .big,.home h2,.section h2,.dlg header,.panel h2{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+.top h1{font-size:21px}.homehead .big{font-size:26px}.home h2{font-size:18px}.section h2{font-size:17px}.dlg header{font-size:19px}
+.btn{border-radius:9px;font-weight:600}.btn.primary:hover:not(:disabled){background:var(--slate2)}.btn.go{background:var(--pencil);border-color:var(--pencil);color:#2B2100}.btn.go:hover:not(:disabled){background:#E1AF26}
+.btn:hover:not(:disabled){border-color:var(--slate)}
+input[type=text],input[type=number],input[type=time],input:not([type]),select,textarea{border-radius:8px;border-color:#C8D2D0}
+input:focus,select:focus,textarea:focus{border-color:var(--slate);outline:2px solid color-mix(in srgb,var(--slate) 25%,transparent);outline-offset:0}
+.section,.group{border-radius:14px;box-shadow:var(--shadow)}.htile{border-radius:14px;box-shadow:var(--shadow)}
+.htile.main{background:var(--slate);border-color:var(--slate);color:#fff}.htile.main span{color:#D6E7E7}
+.tbl th{background:#F3F6F5}.tbl tr.click:hover td{background:#F2F7F6}
+dialog{border-radius:16px;box-shadow:0 24px 70px rgba(10,30,32,.35)}dialog::backdrop{background:rgba(16,38,40,.45)}
+.chip{border-radius:999px;font-weight:600}.note{border-radius:10px;border-color:#EAD28A}
+.menubar>button.rtab{color:var(--slate)}.menubar>button.ron{box-shadow:inset 0 -2px 0 var(--pencil)}
+.ribbon .rb i{color:var(--slate)}.ribbon .rb.on{background:var(--chalk);box-shadow:inset 0 -2px 0 var(--pencil)}
+.dayhead{background:var(--deep)}.tray{border-top-color:var(--slate)}
+.overlay{background:rgba(22,61,64,.93)}.dropzip{background:rgba(22,61,64,.8);border-color:var(--pencil)}
+.toast{background:var(--deep);border-radius:10px}
+.aibtn{border-color:var(--slate);color:var(--slate)}
+html.dark{--ink:#E4ECEB;--muted:#9EB0B0;--faint:#7C8E8E;--paper:#0E1819;--surface:#152324;--line:#27393A;--line2:#1F3132;--slate:#2F7A7E;--slate2:#3A8B8F;--deep:#0A1314;--chalk:#1B3335;--pencil:#E2B43A;--pencil-soft:#2B2410;--danger:#F0907C;--danger-soft:#3A1A14;--ok:#73CDA0;--ok-soft:#14302A;--focus:#7DB3FF;--panel:#152324;--accent-soft:#1B3335;--shadow:none}
+html.dark .side{background:var(--deep)}html.dark .tbl th{background:#1A2B2C}html.dark .tbl tr.click:hover td{background:#1C3031}
+html.dark .htile.main{background:#1F4F52;border-color:#2F7A7E}html.dark .ribbon .rb i,html.dark .menubar>button.rtab,html.dark .aibtn,html.dark .btn.link{color:#9FD3D5}
+html.dark input[type=text],html.dark input[type=number],html.dark input[type=time],html.dark input:not([type]),html.dark select,html.dark textarea{background:#0F1C1D;border-color:#33494A}
+html.dark .toast{background:#E4ECEB;color:#0E1819}
+/* μεγάλα γράμματα: πιο πυκνή γραμμή εργαλείων, για να χωρά ολόκληρη */
+html.large .ribbon{gap:0;padding:3px 6px}html.large .ribbon .rb{min-width:50px;padding:4px 4px 3px;letter-spacing:-.01em}html.large .ribbon .rsep{margin:4px 2px}
 </style>
 <div class="app"><aside class="side"><div class="brand"><i class="logo" aria-hidden="true"></i><small class="app-n">Ωρολόγιο Σχολείου</small><b id="schoolname">Σχολείο</b><span id="schoolyear"></span><span id="curfile"></span></div><div class="suitesw" id="suitesw" role="navigation" aria-label="Εφαρμογές της σουίτας"></div><ul class="steps" id="steps"></ul><ul class="steps steps2" id="steps2"></ul><div class="credit" title="Ιδέα και σχεδιασμός: Σταμάτης Κοκολόγος, εκπαιδευτικός ΠΕ70, 22ο Δημοτικό Σχολείο Λαμίας">Σχεδιασμός: Σ. Κοκολόγος · ΠΕ70</div><div class="sidefoot"><button id="manualbtn" title="Οδηγός χρήσης με εικόνες">📖 Οδηγός</button><span>έκδοση __VERSION__</span><button id="newver" class="newver" hidden title="Υπάρχει νέα έκδοση">Νέα έκδοση</button><button id="exit" title="Κλείσιμο εφαρμογής">Έξοδος</button></div></aside>
 <div class="main"><nav class="menubar" id="menubar" role="menubar" aria-label="Μενού εφαρμογής"></nav><div class="ribbon" id="ribbon" role="toolbar" aria-label="Γραμμή εργαλείων"></div><div class="top"><h1 id="title"></h1><button class="iconbtn helpbtn" id="help" title="Βοήθεια για αυτή την οθόνη (F1)">?</button><button class="iconbtn" id="qsearch" title="Γρήγορη αναζήτηση εκπαιδευτικού, τμήματος, μαθήματος (Ctrl+K)">🔍 Αναζήτηση</button><button class="btn small primary" id="nextstep" hidden></button><div class="job" id="job"></div><div class="chips" id="chips"></div>

@@ -11,7 +11,7 @@
   Κοινά\\orologio.json            στιγμιότυπο για τις Εφημερίες (εκπαιδευτικοί, ώρες, παρουσία)
   Κοινά\\apousies.json            απουσίες από τις Αναπληρώσεις για τις Εφημερίες
 Χωρίς φάκελο σουίτας όλα μένουν όπως πριν (data\\ της εφαρμογής) και τα αρχεία ανταλλαγής πάνε στο %APPDATA%\\SchoolApps\\Κοινά."""
-import json, os, socket, time, hashlib, secrets, tempfile, getpass
+import base64, json, os, socket, subprocess, time, hashlib, secrets, tempfile, getpass
 from pathlib import Path
 
 APP_DIR, EF_DIR, COMMON = 'Ωρολόγιο', 'Εφημερίες', 'Κοινά'
@@ -273,33 +273,75 @@ def cloud_folder(path):
     return ''
 
 
-def efimeries_exe():
+def efimeries_exe(programs=None):
     """Το «Εφημερίες Εκπαιδευτικών» αν είναι εγκατεστημένο σε αυτόν τον υπολογιστή (για μετάβαση από τη μία εφαρμογή στην άλλη)."""
-    base = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local')) / 'Programs' / 'EfimeriesEkpaideftikon'
+    base = (Path(programs) if programs else Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local')) / 'Programs') / 'EfimeriesEkpaideftikon'
     for n in ('EfimeriesPortable_x64.exe', 'EfimeriesPortable_x86.exe'):
         if (base / n).exists():
             return base / n
     return None
 
 
-def refresh_launcher(app_root, programs=None):
-    """Ενημερώνει το παράθυρο επιλογής «Σχολικές Εφαρμογές» (αν είναι εγκατεστημένο) με το launcher.ps1
-    της τρέχουσας έκδοσης, ώστε να ενημερώνεται και με την ενημέρωση μέσα από την εφαρμογή. → True αν άλλαξε."""
+LAUNCHER_LNK = 'Σχολικές Εφαρμογές.lnk'
+
+
+def _shell_folder(name):
+    """Φάκελος των Windows (Desktop, Programs) όπως τον δίνει το σύστημα (μπορεί να είναι στο OneDrive)."""
     try:
-        src = Path(app_root) / 'src' / 'launcher.ps1'
+        r = subprocess.run(['powershell', '-NoProfile', '-Command', "[Environment]::GetFolderPath('%s')" % name],
+                           capture_output=True, text=True, encoding='utf-8', timeout=20, creationflags=_NO_WINDOW)
+        v = r.stdout.strip()
+        return Path(v) if v else None
+    except Exception:
+        return None
+
+
+def _make_shortcut(lnk, target, args, workdir, icon):
+    """Συντόμευση .lnk με το WScript.Shell (η εντολή περνά κωδικοποιημένη, για τα ελληνικά ονόματα)."""
+    q = lambda x: "'" + str(x).replace("'", "''") + "'"
+    ps = ('$s=(New-Object -ComObject WScript.Shell).CreateShortcut(%s);$s.TargetPath=%s;$s.Arguments=%s;'
+          '$s.WorkingDirectory=%s;$s.IconLocation=%s;$s.Save()') % (q(lnk), q(target), q(args), q(workdir), q(icon))
+    enc = base64.b64encode(ps.encode('utf-16-le')).decode('ascii')
+    subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc],
+                   capture_output=True, timeout=30, creationflags=_NO_WINDOW)
+
+
+def retire_launcher(app_root, programs=None, desktop=None, start=None, make_shortcut=None):
+    """Καταργεί το παλιό κοινό παράθυρο «Σχολικές Εφαρμογές» (έως 0.43): σβήνει τις συντομεύσεις και το launcher.ps1.
+    Αν υπήρχε εικονίδιό του στην επιφάνεια εργασίας, βάζει εκεί τα εικονίδια του Ωρολογίου και των Εφημερίων
+    (όσα λείπουν), ώστε κάθε εφαρμογή να ανοίγει από το δικό της. → λίστα με ό,τι έγινε (κενή αν δεν υπήρχε)."""
+    done = []
+    try:
         base = Path(programs) if programs else Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local')) / 'Programs'
-        dst = base / 'SchoolApps' / 'launcher.ps1'
-        if not src.exists() or not dst.parent.is_dir():
-            return False
-        new = src.read_bytes()
-        if dst.exists() and dst.read_bytes() == new:
-            return False
-        tmp = dst.with_name('launcher.ps1.tmp')
-        tmp.write_bytes(new)
-        os.replace(tmp, dst)
-        return True
+        folder = base / 'SchoolApps'
+        if not (folder / 'launcher.ps1').exists():
+            return done
+        if os.name != 'nt' and desktop is None:
+            return done
+        desktop = Path(desktop) if desktop else _shell_folder('Desktop')
+        start = Path(start) if start else _shell_folder('Programs')
+        make_shortcut = make_shortcut or _make_shortcut
+        had_desktop = False
+        for d in (desktop, start):
+            if d and (d / LAUNCHER_LNK).exists():
+                (d / LAUNCHER_LNK).unlink(); done.append('removed:' + str(d / LAUNCHER_LNK))
+                had_desktop = had_desktop or d == desktop
+        if had_desktop and desktop:
+            root = Path(app_root)
+            oro = desktop / 'Ωρολόγιο Σχολείου.lnk'
+            pyw = root / 'runtime' / 'pythonw.exe'
+            if not oro.exists() and pyw.exists():
+                make_shortcut(oro, pyw, '-X utf8 "%s"' % (root / 'src' / 'server.py'), root, root / 'src' / 'app.ico'); done.append('created:' + str(oro))
+            ef = efimeries_exe(programs=base)
+            efl = desktop / 'Εφημερίες Εκπαιδευτικών.lnk'
+            if ef and not efl.exists():
+                make_shortcut(efl, ef, '', ef.parent, ef.parent / 'app_icon.ico'); done.append('created:' + str(efl))
+        for n in ('launcher.ps1', 'school.png'):
+            if (folder / n).exists():
+                (folder / n).unlink(); done.append('removed:' + n)
     except OSError:
-        return False
+        pass
+    return done
 
 
 # ---------- Κοινή χρήση στο δίκτυο (διαδρομή για τον 2ο υπολογιστή) ----------
