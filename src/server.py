@@ -20,6 +20,8 @@ HISTORY_MAX = 60
 CANCEL = threading.Event()
 SUMMARY_CACHE = {}
 LAST_SEEN = [time.time()]
+SEEN_ANY = [False]
+STARTED = time.time()
 BYE = [0.0]
 
 
@@ -353,7 +355,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def authorized(self):
         if self.headers.get('X-App-Token') == TOKEN:
-            LAST_SEEN[0] = time.time(); BYE[0] = 0.0
+            LAST_SEEN[0] = time.time(); BYE[0] = 0.0; SEEN_ANY[0] = True
             return True
         return False
 
@@ -362,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, '{}')
         path = urlparse(self.path).path
         if path == '/':
-            LAST_SEEN[0] = time.time(); BYE[0] = 0.0
+            LAST_SEEN[0] = time.time(); BYE[0] = 0.0; SEEN_ANY[0] = True
             return self.send(200, (ROOT / 'src' / 'index.html').read_text(encoding='utf-8').replace('__TOKEN__', TOKEN).replace('__VERSION__', core.VERSION), 'text/html; charset=utf-8')
         if path in ('/fonts/literata.ttf', '/fonts/manrope.ttf'):   # γραμματοσειρές της σουίτας (OFL), χωρίς κλειδί
             return self.send(200, (Path(__file__).resolve().parent / 'assets' / 'fonts' / ('Literata.ttf' if 'literata' in path else 'Manrope.ttf')).read_bytes(), 'font/ttf')
@@ -809,8 +811,12 @@ def watchdog(server):
         time.sleep(2)
         if BYE[0] and time.time() - BYE[0] > 25 and LAST_SEEN[0] < BYE[0] and not STATE['job']['running']:
             log('window closed: exiting'); server.shutdown(); return
-        if time.time() - LAST_SEEN[0] > 900 and not STATE['job']['running']:  # κανένα παράθυρο για 15 λεπτά
-            log('no window for 15 minutes: exiting'); server.shutdown(); return
+        # Ο Edge «παγώνει» ένα ελαχιστοποιημένο ή κρυμμένο παράθυρο (εξοικονόμηση ενέργειας) και σταματούν τα μηνύματά του:
+        # δεν είναι κλείσιμο. Κλείνουμε μόνο αν δεν άνοιξε ποτέ παράθυρο ή αν δεν φάνηκε τίποτα για 12 ώρες.
+        if not SEEN_ANY[0] and time.time() - STARTED > 600 and not STATE['job']['running']:
+            log('no window for 10 minutes: exiting'); server.shutdown(); return
+        if time.time() - LAST_SEEN[0] > 12 * 3600 and not STATE['job']['running']:
+            log('no window for 12 hours: exiting'); server.shutdown(); return
 
 
 def message_box(text):
