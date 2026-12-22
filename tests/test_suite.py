@@ -101,6 +101,20 @@ class Exchange(SuiteBase):
                 self.assertEqual(T[x['id']]['color'], (x.get('color') or exchange.PALETTE[i % len(exchange.PALETTE)]).upper())
         ab = json.loads((suite.common_dir() / 'apousies.json').read_text(encoding='utf-8'))['absences']
         self.assertEqual((ab[0]['date'], ab[0]['name'], ab[0]['periods']), ('2026-11-16', p['teachers'][0]['name'], None))
+        # μαθήματα ανά ημέρα για τη Γραμματεία: ίδιες ώρες με το «periods», με τμήμα και μάθημα
+        for d in range(len(p['days'])):
+            self.assertLessEqual({x['period'] for x in T[t]['lessons'][d]}, set(T[t]['periods'][d]))
+        some = next(x for d in T[t]['lessons'] for x in d)
+        self.assertTrue(some['classes'] and isinstance(some['subject'], str))
+        self.assertTrue(snap['main_periods'])
+        # αναπληρώσεις: ποιος καλύπτει
+        e = next(e for e in p['events'] if e['place'] and t in L[e['lesson']]['teachers'] and L[e['lesson']]['classes'])
+        p['substitutions'][0]['covers'] = [{'event': e['id'], 'period': e['place'][1], 'teacher': p['teachers'][1]['id'], 'kind': 'teacher', 'note': ''},
+                                           {'event': e['id'], 'period': e['place'][1], 'teacher': '', 'kind': 'merge', 'note': 'x'}]
+        exchange.write(p)
+        cv = json.loads((suite.common_dir() / 'apousies.json').read_text(encoding='utf-8'))['covers']
+        self.assertEqual(cv[0]['cover'], p['teachers'][1]['name']); self.assertEqual(cv[0]['absent'], [p['teachers'][0]['name']])
+        self.assertEqual(cv[1]['cover'], 'Συνένωση με άλλο τμήμα')
 
 
 class ServerShared(SuiteBase):
