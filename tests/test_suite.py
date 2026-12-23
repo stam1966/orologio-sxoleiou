@@ -107,6 +107,15 @@ class Exchange(SuiteBase):
         some = next(x for d in T[t]['lessons'] for x in d)
         self.assertTrue(some['classes'] and isinstance(some['subject'], str))
         self.assertTrue(snap['main_periods'])
+        # στιγμιότυπο παλαιότερης έκδοσης (χωρίς rev): ξαναγράφεται και χωρίς αλλαγή προγράμματος
+        f = suite.common_dir() / 'orologio.json'
+        old = json.loads(f.read_text(encoding='utf-8')); old.pop('rev'); [x.pop('lessons') for x in old['teachers']]
+        f.write_text(json.dumps(old, ensure_ascii=False), encoding='utf-8')
+        exchange.write(p, schedule=False)
+        self.assertEqual(json.loads(f.read_text(encoding='utf-8'))['rev'], exchange.REV)
+        mt = f.stat().st_mtime_ns
+        exchange.write(p, schedule=False)
+        self.assertEqual(f.stat().st_mtime_ns, mt)               # τρέχουσα έκδοση: δεν ξαναγράφεται χωρίς λόγο
         # αναπληρώσεις: ποιος καλύπτει
         e = next(e for e in p['events'] if e['place'] and t in L[e['lesson']]['teachers'] and L[e['lesson']]['classes'])
         p['substitutions'][0]['covers'] = [{'event': e['id'], 'period': e['place'][1], 'teacher': p['teachers'][1]['id'], 'kind': 'teacher', 'note': ''},

@@ -72,6 +72,9 @@ def boot():
             STATE['project']['substitutions'] = recs
         SEEN['subs'] = suite.mtime(DDIR / suite.SUBS_FILE)
     take_lock()
+    err = exchange.write(STATE['project'], schedule=False)      # στιγμιότυπο παλαιότερης έκδοσης → ξαναγράφεται
+    if err:
+        log('exchange write failed', err)
     threading.Thread(target=suite.retire_launcher, args=(ROOT,), daemon=True).start()   # το παλιό κοινό παράθυρο επιλογής καταργείται
 
 

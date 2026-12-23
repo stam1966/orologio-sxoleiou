@@ -51,7 +51,7 @@ def snapshot(p):
     return {'format': 'orologio-snapshot', 'version': FORMAT, 'app_version': core.VERSION, 'updated': time.strftime('%Y-%m-%d %H:%M:%S'),
             'school': p.get('school', ''), 'year': p.get('year', ''), 'level': core.level(p), 'days': p['days'],
             'periods': [{'index': i, 'name': x['name'], 'start': x.get('start', ''), 'end': x.get('end', '')} for i, x in enumerate(p['periods'])],
-            'main_periods': _main(p), 'teachers': teachers}
+            'main_periods': _main(p), 'rev': REV, 'teachers': teachers}
 
 
 def _main(p):
@@ -88,11 +88,24 @@ def absences(p):
             'absences': out, 'covers': covers}
 
 
+REV = 2      # 2: με «lessons» και «main_periods» (για τη Γραμματεία, 0.45.0)
+
+
+def _stale(f):
+    """Το στιγμιότυπο γράφτηκε από παλαιότερη έκδοση (χωρίς μαθήματα ανά ημέρα);"""
+    try:
+        import json
+        return json.loads(f.read_text(encoding='utf-8')).get('rev', 1) < REV
+    except Exception:
+        return True
+
+
 def write(p, schedule=True):
-    """Γράφει τα αρχεία στον φάκελο «Κοινά». Δεν σταματά ποτέ την αποθήκευση (τα λάθη επιστρέφονται)."""
+    """Γράφει τα αρχεία στον φάκελο «Κοινά». Δεν σταματά ποτέ την αποθήκευση (τα λάθη επιστρέφονται).
+    Το orologio.json ξαναγράφεται όταν αλλάζει το πρόγραμμα ή όταν το έγραψε παλαιότερη έκδοση."""
     folder = suite.common_dir()
     try:
-        if schedule:
+        if schedule or _stale(folder / 'orologio.json'):
             suite._write(folder / 'orologio.json', snapshot(p))
         suite._write(folder / 'apousies.json', absences(p))
         return None
